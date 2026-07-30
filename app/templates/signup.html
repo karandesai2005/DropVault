@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign up — DropVault{% endblock %}
+{% block content %}
+<div class="auth-box card">
+  <h1>Create account</h1>
+  <p class="muted">Start storing and sharing files.</p>
+  {% if error %}
+  <div class="flash err">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="/signup">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" required autofocus>
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required minlength="4">
+    <button type="submit">Sign up</button>
+  </form>
+  <p class="muted" style="margin-top:1rem;">Already have an account? <a href="/login">Log in</a></p>
+</div>
+{% endblock %}

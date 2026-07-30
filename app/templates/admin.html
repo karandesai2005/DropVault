@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Admin — DropVault{% endblock %}
+{% block content %}
+<h1>Admin</h1>
+<p class="muted">Operations that are intentionally off the normal user path.</p>
+
+<div class="card">
+  <h2>Regenerate thumbnails</h2>
+  <p>
+    Runs Pillow thumbnail generation over all stored image files.
+    This endpoint is <strong>not</strong> hit during ordinary upload or browsing —
+    only when an admin explicitly submits this form.
+  </p>
+  <form method="post" action="/admin/regenerate-thumbnails">
+    <button type="submit">Regenerate all thumbnails</button>
+  </form>
+</div>
+{% endblock %}

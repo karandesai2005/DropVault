@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — DropVault{% endblock %}
+{% block content %}
+<h1>Your files</h1>
+<p class="muted">Upload, share as zip, or import a shared bundle into your workspace.</p>
+
+{% if msg %}
+<div class="flash ok">
+  {% if msg.startswith('shared:') %}
+    Share created. Public link:
+    <a href="/s/{{ msg.split(':', 1)[1] }}">/s/{{ msg.split(':', 1)[1] }}</a>
+  {% elif msg == 'uploaded' %}File uploaded successfully.
+  {% elif msg == 'deleted' %}File deleted.
+  {% elif msg == 'imported' %}Bundle imported into your workspace.
+  {% else %}{{ msg }}{% endif %}
+</div>
+{% endif %}
+{% if error %}
+<div class="flash err">
+  {% if error == 'not_found' %}File not found.
+  {% elif error == 'missing' %}File missing on disk.
+  {% elif error == 'no_files' %}Select at least one file to share.
+  {% elif error == 'import_failed' %}Import failed — check server logs.
+  {% else %}{{ error }}{% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Upload file</h2>
+    <form method="post" action="/upload" enctype="multipart/form-data">
+      <label for="file">Choose a file</label>
+      <input type="file" id="file" name="file" required>
+      <button type="submit">Upload</button>
+    </form>
+    <p class="muted" style="margin-top:0.75rem;">
+      Note: thumbnails are not generated on upload; an admin can regenerate them via
+      <code>/admin/regenerate-thumbnails</code>.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Import shared bundle</h2>
+    <form method="post" action="/import-bundle" enctype="multipart/form-data">
+      <label for="archive">Upload a .zip or .whl archive</label>
+      <input type="file" id="archive" name="archive" accept=".zip,.whl" required>
+      <button type="submit">Import into workspace</button>
+    </form>
+    <p class="muted" style="margin-top:0.75rem;">
+      Extracts the archive into your per-user workspace directory via
+      <code>wheel.cli.unpack</code>.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Files ({{ files|length }})</h2>
+  {% if files %}
+  <form method="post" action="/share" id="share-form">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Name</th>
+          <th>Size</th>
+          <th>Type</th>
+          <th>Uploaded</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td><input type="checkbox" name="file_ids" value="{{ f.id }}" form="share-form"></td>
+          <td>{{ f.filename }}</td>
+          <td class="muted">{{ f.size_bytes }} B</td>
+          <td class="muted">{{ f.content_type }}</td>
+          <td class="muted">{{ f.created_at.strftime('%Y-%m-%d %H:%M') if f.created_at else '' }}</td>
+          <td class="row-actions">
+            <a class="btn" href="/files/{{ f.id }}/download" style="padding:0.25rem 0.55rem;font-size:0.8rem;">Download</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit">Share selected as zip</button>
+  </form>
+  <table style="margin-top:0.5rem;">
+    <tbody>
+      {% for f in files %}
+      <tr>
+        <td class="muted" style="width:40%">Delete {{ f.filename }}?</td>
+        <td class="row-actions">
+          <form method="post" action="/files/{{ f.id }}/delete">
+            <button type="submit" class="danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No files yet. Upload one to get started.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Your share links</h2>
+  {% if bundles %}
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Files</th><th>Created</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in bundles %}
+      <tr>
+        <td><code>{{ b.token[:12] }}…</code></td>
+        <td class="muted">{{ b.file_ids }}</td>
+        <td class="muted">{{ b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else '' }}</td>
+        <td><a href="/s/{{ b.token }}">Download zip</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No share bundles yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Workspace (imported bundles)</h2>
+  {% if workspace_entries %}
+  <ul>
+    {% for name in workspace_entries %}
+    <li><code>{{ name }}</code></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Workspace is empty. Import a bundle to populate it.</p>
+  {% endif %}
+</div>
+{% endblock %}

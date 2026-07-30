@@ -1,0 +1,17 @@
+# DropVault — pinned dependency versions for security reachability demo.
+# Do NOT upgrade these packages; versions are intentional.
+
+fastapi==0.95.2
+uvicorn[standard]==0.22.0
+sqlalchemy==1.4.48
+jinja2==3.1.2
+python-multipart==0.0.6
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+aiofiles==23.1.0
+
+# --- Intentionally vulnerable / reachability-demo packages ---
+PyJWT==2.3.0
+urllib3==1.26.4
+Pillow==8.3.0
+wheel==0.37.1
