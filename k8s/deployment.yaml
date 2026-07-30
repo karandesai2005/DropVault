@@ -1,0 +1,96 @@
+# Example Kubernetes manifests for DropVault (single-replica demo).
+# Adjust image registry, secrets, and storage class before applying.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dropvault-secret
+type: Opaque
+stringData:
+  secret: change-me-in-real-deployments
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dropvault-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dropvault
+  labels:
+    app: dropvault
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dropvault
+  template:
+    metadata:
+      labels:
+        app: dropvault
+    spec:
+      containers:
+        - name: dropvault
+          image: dropvault:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: DROPVAULT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: dropvault-secret
+                  key: secret
+            - name: DROPVAULT_DATA
+              value: /data
+            - name: DATABASE_URL
+              value: sqlite:////data/dropvault.db
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dropvault-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dropvault
+  labels:
+    app: dropvault
+spec:
+  selector:
+    app: dropvault
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  type: ClusterIP
