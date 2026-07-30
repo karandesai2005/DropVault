@@ -24,12 +24,13 @@ DropVault deliberately pins known-vulnerable (or historically interesting) depen
 
 ## Pinned vulnerable / demo dependencies
 
-| Package   | Version | Role in app                          |
-|-----------|---------|--------------------------------------|
-| PyJWT     | 2.3.0   | Session token encode/decode          |
-| urllib3   | 1.26.4  | Fetch-from-URL helper (dead code)    |
-| Pillow    | 8.3.0   | Thumbnail generation (admin only)    |
-| wheel     | 0.37.1  | Archive unpack for “import bundle”   |
+| Package   | Version | Role in app |
+|-----------|---------|-------------|
+| PyJWT     | 2.3.0   | Session token encode/decode (every auth’d request) |
+| Pillow    | 8.3.0   | Thumbnail generation (**admin route only**) |
+| wheel     | 0.37.1  | Archive unpack for “import bundle” |
+| urllib3   | 1.26.4  | Imported at startup for dead fetch-from-URL helper |
+| requests  | 2.25.1  | **Declared only** — installed, never imported |
 
 These versions are pinned in `requirements.txt`. Do **not** upgrade them for this demo.
 
@@ -37,10 +38,11 @@ These versions are pinned in `requirements.txt`. Do **not** upgrade them for thi
 
 | Tier | Package | How the app is structured |
 |------|---------|---------------------------|
-| **Runtime confirmed** | PyJWT | `verify_token()` runs on **every** authenticated request via the `get_current_user` FastAPI dependency (dashboard, upload, download, share, import, admin). |
-| **Static reachable, NOT runtime triggered** | Pillow | `generate_thumbnail()` lives in `app/services/thumbnails.py` and is only called from `POST /admin/regenerate-thumbnails`. Normal user flows never hit it. |
-| **Static reachable, exploit-verified via PoC** | wheel | `POST /import-bundle` calls `wheel.cli.unpack.unpack()` on user-uploaded archives with **no** path sanitization of member names (zip-slip style path traversal). |
-| **Not reachable** | urllib3 | `app/services/fetch_url.py` imports urllib3 and defines `download_from_url()`, but **no route or UI** invokes it. Dead code for static analysis only. |
+| **Runtime confirmed** | PyJWT | `verify_token()` → `jwt.decode` on **every** authenticated request via `get_current_user`. |
+| **Static reachable, NOT runtime triggered** | Pillow | `Image.open` only from `POST /admin/regenerate-thumbnails`. (Module may load at process start because the admin router is registered.) |
+| **Static reachable, exploit-verified via PoC** | wheel | `POST /import-bundle` calls `wheel.cli.unpack.unpack()` with **no** member-name sanitization. |
+| **Imported but dormant** | urllib3 | Top-level `import urllib3` + `PoolManager()` in `app/services/fetch_url.py`, pulled in from `app/main.py`. `download_from_url()` is **never** called (no route/UI). |
+| **Not reachable (declared-only)** | requests | Pinned in `requirements.txt` and installed in the image, but **`import requests` appears nowhere** in the codebase — not at startup, not in routes, not in services. See `app/services/declared_only.py` (docstring-only marker; does not import `requests`). |
 
 Logging is intentionally verbose (`stdout`) so you can confirm which paths fired under runtime observation.
 
