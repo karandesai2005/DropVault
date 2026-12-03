@@ -1,0 +1,31 @@
+name: SBOM
+
+on: workflow_dispatch
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan with sbomkit
+        env:
+          IMAGE: asia-south1-docker.pkg.dev/o3-public-artifacts/o3-public/sbomkit:latest
+          LICENSE_TEXT: ${{ secrets.O3_LICENSE_CONTENT }}
+        run: |
+          [ -n "$LICENSE_TEXT" ] || { echo "::error::O3_LICENSE_CONTENT secret is missing"; exit 1; }
+          license="$RUNNER_TEMP/ci.o3license"
+          trap 'rm -f "$license"' EXIT
+          printf '%s' "$LICENSE_TEXT" > "$license"
+          # grep keeps the license owner's name out of the log
+          set -o pipefail
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$license":/etc/o3/license.o3license:ro \
+            -v "$GITHUB_WORKSPACE":/src \
+            "$IMAGE" dir /src -o /src/sbom.cdx.json 2>&1 | grep -v o3license:
+
+      # On GitHub Enterprise Server use upload-artifact@v3.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
